@@ -196,6 +196,10 @@
 }
 .winter .hero>.wrap::before{left:max(-3.5vw,-60px)}
 .winter .hero>.wrap::after{right:max(-2.7vw,-54px);top:max(-3.2vw,-70px);width:clamp(330px,34vw,650px);transform:scaleX(-1)}
+.winter:not(.winter-spruce) .hero>.wrap::before,.winter:not(.winter-spruce) .hero>.wrap::after,
+.winter:not(.winter-london) .hero h1::before,.winter:not(.winter-london) .hero h1::after{
+  display:none
+}
 .winter .hero-kicker,.winter .hero-description,.winter .hero-note{color:#d1dfed}
 .winter .hero-kicker .icon{color:var(--winter-honey)}
 .winter .hero-note::before,.winter .demo-topline span:last-child::before{
@@ -383,11 +387,25 @@
   if (Date.now() >= end || matchMedia('(forced-colors: active)').matches) return;
   const root = document.documentElement;
   let timer;
+  // Reveal the needles, cord and glass only after their transparent images decode.
+  function prepare(name) {
+    const img = new Image();
+    const reveal = () => { if (root.classList.contains('winter')) root.classList.add(name); };
+    if (!img.decode) img.onload = reveal;
+    img.src = name + '.webp';
+    if (img.decode) img.decode().then(reveal, () => {});
+  }
   function season() {
     clearTimeout(timer);
     const now = Date.now();
     const active = now >= start && now < end;
-    root.classList.toggle('winter', active);
+    if (active && !root.classList.contains('winter')) {
+      root.classList.add('winter');
+      prepare('winter-london');
+      prepare('winter-spruce');
+    } else if (!active) {
+      root.classList.remove('winter', 'winter-london', 'winter-spruce');
+    }
     if (active) timer = setTimeout(season, end - now);
     else if (now < start && start - now < 2147483647) timer = setTimeout(season, start - now);
   }
